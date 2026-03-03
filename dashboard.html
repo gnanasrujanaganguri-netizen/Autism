@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | NeuroBloom</title>
+
+    <!-- External Assets -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        :root {
+            --sidebar-width: 290px;
+            --topbar-height: 80px;
+        }
+
+        body {
+            display: flex;
+            min-height: 100vh;
+            background: #f8fafc;
+            color: #0f172a;
+        }
+
+        /* Sidebar Refinement */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: #ffffff;
+            border-right: 1px solid #f1f5f9;
+            position: fixed;
+            left: 0;
+            top: 0;
+            padding: 2.5rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+        }
+
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .top-bar {
+            height: var(--topbar-height);
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #f1f5f9;
+            padding: 0 3rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 900;
+        }
+
+        .content-body {
+            padding: 3rem;
+            max-width: 1400px;
+        }
+
+        .nav-item {
+            padding: 1rem 1.25rem;
+            border-radius: 1rem;
+            color: #64748b;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 1.125rem;
+            margin-bottom: 0.5rem;
+            transition: var(--transition);
+            font-weight: 600;
+            font-size: 0.9375rem;
+        }
+
+        .nav-item i {
+            font-size: 1.25rem;
+            opacity: 0.7;
+        }
+
+        .nav-item:hover {
+            color: var(--primary);
+            background: #f1f5f9;
+        }
+
+        .nav-item.active {
+            background: #eff6ff;
+            color: var(--primary);
+        }
+
+        /* Dashboard Components */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.75rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid #f1f5f9;
+            transition: var(--transition);
+        }
+
+        .stat-card:hover {
+            border-color: var(--primary-light);
+            transform: translateY(-4px);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #1e1b4b;
+            margin: 0.5rem 0;
+            font-family: 'Outfit';
+        }
+
+        .section-header {
+            margin-bottom: 2.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .user-profile-section {
+            margin-top: auto;
+            padding: 1.5rem;
+            background: #f8fafc;
+            border-radius: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .avatar {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 1.125rem;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
+        }
+
+        section {
+            display: none;
+            opacity: 0;
+        }
+
+        section.active {
+            display: block;
+            animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 5rem 3rem;
+            background: white;
+            border-radius: 2rem;
+            border: 2px dashed #e2e8f0;
+            color: var(--text-muted);
+        }
+
+        /* Profile Cards */
+        .profile-card {
+            background: white;
+            padding: 1.75rem;
+            border-radius: 1.5rem;
+            border: 1px solid #f1f5f9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: var(--transition);
+        }
+
+        .profile-card:hover {
+            border-color: var(--primary-light);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Specialist UI */
+        .spec-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+        <a href="index.html" class="logo" style="margin-bottom: 3.5rem; text-decoration: none; color: #1e1b4b;">
+            <span style="font-size: 1.75rem;">🧩</span> NeuroBloom
+        </a>
+
+        <nav style="flex: 1;">
+            <div class="nav-item active" id="nav-overview" onclick="switchTab('overview', this)">
+                <span>🏠</span> Overview
+            </div>
+            <div class="nav-item" id="nav-profiles" onclick="switchTab('profiles', this)">
+                <span>👤</span> Child Profiles
+            </div>
+            <div class="nav-item" id="nav-screening" onclick="switchTab('screening', this)">
+                <span>📋</span> Screenings
+            </div>
+            <div class="nav-item" id="nav-specialists" onclick="switchTab('specialists', this)">
+                <span>📍</span> Find Specialists
+            </div>
+            <div class="nav-item" id="nav-resources" onclick="switchTab('resources', this)">
+                <span>📚</span> Resources
+            </div>
+        </nav>
+
+        <div class="user-profile-section">
+            <div class="avatar" id="user-initial">U</div>
+            <div style="flex: 1; overflow: hidden;">
+                <p id="welcome-name"
+                    style="font-weight: 700; white-space: nowrap; text-overflow: ellipsis; font-size: 0.9375rem; color: #1e1b4b;">
+                    User</p>
+                <a href="#" onclick="NeuroBloom.auth.logout()"
+                    style="font-size: 0.75rem; color: var(--danger); text-decoration: none; font-weight: 600; opacity: 0.8;">Sign
+                    Out</a>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <span
+                    style="background: #f1f5f9; padding: 0.5rem 1rem; border-radius: 2rem; font-size: 0.8125rem; font-weight: 600; color: #64748b;">Premium
+                    Member</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1.5rem;">
+                <div
+                    style="width: 40px; height: 40px; background: #f8fafc; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid #f1f5f9;">
+                    🔔</div>
+                <div
+                    style="width: 40px; height: 40px; background: #f8fafc; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid #f1f5f9;">
+                    ⚙️</div>
+            </div>
+        </header>
+
+        <div class="content-body">
+            <!-- Overview -->
+            <section id="overview" class="active">
+                <div class="section-header">
+                    <div>
+                        <h2 style="font-size: 2.25rem;">Analytics Overview</h2>
+                        <p style="color: var(--text-muted); font-size: 1rem;">Track developmental milestones and
+                            assessment trends.</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="switchTab('screening')">Start Assessment</button>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <p style="color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">Child Profiles</p>
+                        <div class="stat-value" id="count-profiles">0</div>
+                        <p style="font-size: 0.75rem; color: var(--success); font-weight: 600;">+Active</p>
+                    </div>
+                    <div class="stat-card">
+                        <p style="color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">Completed Screenings
+                        </p>
+                        <div class="stat-value" id="count-screenings">0</div>
+                        <p style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">Up to date</p>
+                    </div>
+                    <div class="stat-card">
+                        <p style="color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">System Health</p>
+                        <div class="stat-value" style="font-size: 1.5rem; color: var(--success); margin: 1.125rem 0;">
+                            Optimal</div>
+                        <p style="font-size: 0.75rem; color: var(--text-muted);">All modules active</p>
+                    </div>
+                </div>
+
+                <div class="card" style="padding: 2.5rem;">
+                    <h3 style="margin-bottom: 2rem; font-size: 1.25rem;">Developmental Trajectory</h3>
+                    <div style="height: 350px;">
+                        <canvas id="mainChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Profiles Management -->
+            <section id="profiles">
+                <div class="section-header">
+                    <h2 style="font-size: 2.25rem;">Profile Management</h2>
+                </div>
+
+                <div class="grid" style="grid-template-columns: 380px 1fr; align-items: start;">
+                    <div class="card" style="padding: 2.5rem; position: sticky; top: 110px;">
+                        <h4 style="margin-bottom: 1.5rem; font-size: 1.125rem;">Register New Profile</h4>
+                        <form id="profileForm" onsubmit="handleSaveProfile(event)">
+                            <div class="input-group">
+                                <label>Child's Full Name</label>
+                                <input type="text" id="childName" placeholder="e.g. Alex Johnson" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Age (Years)</label>
+                                <input type="number" id="childAge" min="1" max="18" placeholder="e.g. 5" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Communication Status</label>
+                                <select id="childComm">
+                                    <option value="non-verbal">Non-Verbal</option>
+                                    <option value="pre-verbal">Pre-Verbal (Sounds/Gestures)</option>
+                                    <option value="few-words">Single Words</option>
+                                    <option value="sentences">Fluent Sentences</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="profile-submit-btn"
+                                style="width: 100%; padding: 1rem;">Create
+                                Secure Profile</button>
+                            <button type="button" class="btn btn-outline" id="cancel-edit-btn" onclick="cancelEdit()"
+                                style="width: 100%; margin-top: 0.5rem; display: none;">Cancel Editing</button>
+                        </form>
+                    </div>
+
+                    <div id="profiles-list-container" class="grid" style="gap: 1rem;">
+                        <div class="empty-state">
+                            <span style="font-size: 3rem; display: block; margin-bottom: 1rem;">👤</span>
+                            <p>No child profiles registered yet.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Screening -->
+            <section id="screening">
+                <div class="section-header">
+                    <h2 style="font-size: 2.25rem;">Clinical Assessment</h2>
+                </div>
+                <div class="card" id="screening-content"
+                    style="max-width: 850px; margin: 0 auto; min-height: 480px; display: flex; flex-direction: column; justify-content: center; padding: 4rem;">
+                    <div style="text-align: center;">
+                        <div
+                            style="width: 80px; height: 80px; background: #eff6ff; border-radius: 2rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 2rem; font-size: 2.5rem;">
+                            📝</div>
+                        <h3 style="margin-bottom: 1rem; font-size: 1.75rem;">Initialize Screening</h3>
+                        <p
+                            style="color: var(--text-muted); margin-bottom: 2.5rem; max-width: 400px; margin-inline: auto;">
+                            Select a registered profile to begin the guided developmental assessment.</p>
+                        <div id="screening-profile-select" style="margin-bottom: 2rem;">
+                            <!-- Profiles injected -->
+                        </div>
+                        <button class="btn btn-primary" onclick="startAssessment()" id="start-btn" disabled
+                            style="padding: 1rem 3rem;">Begin Assessment</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Specialists -->
+            <section id="specialists">
+                <div class="section-header">
+                    <div>
+                        <h2 style="font-size: 2.25rem;">Expert Network</h2>
+                        <p style="color: var(--text-muted);">Connecting you with vetted neurodivergent specialists.</p>
+                    </div>
+                </div>
+                <div class="card"
+                    style="padding: 0; overflow: hidden; height: 500px; margin-bottom: 3rem; border: 1px solid #e2e8f0;">
+                    <div id="map" style="height: 100%; width: 100%;"></div>
+                </div>
+                <div id="specialist-results" class="spec-grid">
+                    <!-- Cards injected -->
+                </div>
+            </section>
+
+            <!-- Resources -->
+            <section id="resources">
+                <div class="section-header">
+                    <h2 style="font-size: 2.25rem;">Knowledge Center</h2>
+                </div>
+                <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));">
+                    <div class="card feature-card">
+                        <span style="font-size: 2.5rem;">📖</span>
+                        <h4 style="margin: 1.5rem 0 0.75rem;">Foundational Knowledge</h4>
+                        <p
+                            style="color: var(--text-muted); font-size: 0.9375rem; margin-bottom: 2rem; line-height: 1.7;">
+                            Comprehensive guides on the autism spectrum, neurodiversity, and early childhood markers.
+                        </p>
+                        <button class="btn btn-outline" style="width: 100%;">Explore Library</button>
+                    </div>
+                    <div class="card feature-card">
+                        <span style="font-size: 2.5rem;">🧩</span>
+                        <h4 style="margin: 1.5rem 0 0.75rem;">Supportive Activities</h4>
+                        <p
+                            style="color: var(--text-muted); font-size: 0.9375rem; margin-bottom: 2rem; line-height: 1.7;">
+                            Curated sensory-friendly activities designed to foster communication and joy in every
+                            environment.</p>
+                        <button class="btn btn-outline" style="width: 100%;">View Activities</button>
+                    </div>
+                    <div class="card feature-card">
+                        <span style="font-size: 2.5rem;">👥</span>
+                        <h4 style="margin: 1.5rem 0 0.75rem;">Parental Community</h4>
+                        <p
+                            style="color: var(--text-muted); font-size: 0.9375rem; margin-bottom: 2rem; line-height: 1.7;">
+                            Secure forums to connect, share experiences, and find solidarity with other parents on
+                            similar paths.</p>
+                        <button class="btn btn-outline" style="width: 100%;">Join Discussion</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        function switchTab(tabId, el) {
+            document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(tabId);
+            if (target) target.classList.add('active');
+
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            if (el) el.classList.add('active');
+            else {
+                const navEl = document.getElementById(`nav-${tabId}`);
+                if (navEl) navEl.classList.add('active');
+            }
+
+            updateDashboardData();
+
+            if (tabId === 'screening') loadScreeningSelect();
+            if (tabId === 'specialists') setTimeout(initMap, 200);
+        }
+
+        function updateDashboardData() {
+            const profiles = NeuroBloom.data.getProfiles();
+            const screenings = NeuroBloom.state.screenings;
+
+            const cp = document.getElementById('count-profiles');
+            const cs = document.getElementById('count-screenings');
+            if (cp) cp.textContent = profiles.length;
+            if (cs) cs.textContent = screenings.length;
+
+            const listContainer = document.getElementById('profiles-list-container');
+            if (listContainer) {
+                if (profiles.length > 0) {
+                    listContainer.innerHTML = profiles.map(p => `
+                        <div class="profile-card animate-fade-in">
+                            <div style="display: flex; align-items: center; gap: 1.5rem;">
+                                <div style="width: 54px; height: 54px; background: #f1f5f9; border-radius: 1rem; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">👶</div>
+                                <div>
+                                    <h5 style="font-size: 1.125rem; color: #1e1b4b; margin-bottom: 0.25rem;">${p.name}</h5>
+                                    <p style="font-size: 0.875rem; color: var(--text-muted); font-weight: 500;">${p.age} years • ${p.comm}</p>
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button class="btn btn-outline" style="padding: 0.6rem; border-radius: 0.75rem;" onclick="editProfile(${p.id})">✏️</button>
+                                <button class="btn btn-outline" style="padding: 0.6rem; border-radius: 0.75rem; color: var(--danger); border-color: #fee2e2;" onclick="deleteProfile(${p.id})">🗑️</button>
+                                <button class="btn btn-primary" style="padding: 0.6rem 1.25rem; font-size: 0.875rem;" onclick="switchTab('screening')">Start Screening</button>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    listContainer.innerHTML = `<div class="empty-state">No child profiles registered yet.</div>`;
+                }
+            }
+
+            renderChart();
+        }
+
+        function loadScreeningSelect() {
+            const profiles = NeuroBloom.data.getProfiles();
+            const selectDiv = document.getElementById('screening-profile-select');
+            const startBtn = document.getElementById('start-btn');
+
+            if (profiles.length === 0) {
+                selectDiv.innerHTML = '<p style="margin-bottom: 1.5rem; color: var(--danger); font-weight: 600;">Please register a child profile first.</p>';
+                startBtn.disabled = true;
+                return;
+            }
+
+            selectDiv.innerHTML = `
+                <select id="active-screening-profile" style="margin-bottom: 1rem; width: 100%; max-width: 320px;">
+                    ${profiles.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}
+                </select>
+            `;
+            startBtn.disabled = false;
+        }
+
+        function startAssessment() {
+            ScreeningTool.start();
+        }
+
+        let editingProfileId = null;
+
+        function editProfile(id) {
+            const profile = NeuroBloom.state.profiles.find(p => p.id == id);
+            if (profile) {
+                editingProfileId = id;
+                document.getElementById('childName').value = profile.name;
+                document.getElementById('childAge').value = profile.age;
+                document.getElementById('childComm').value = profile.comm;
+                document.getElementById('profile-submit-btn').textContent = 'Update Profile';
+                document.getElementById('cancel-edit-btn').style.display = 'block';
+                // Scroll to top of form
+                document.getElementById('profileForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function cancelEdit() {
+            editingProfileId = null;
+            document.getElementById('profileForm').reset();
+            document.getElementById('profile-submit-btn').textContent = 'Create Secure Profile';
+            document.getElementById('cancel-edit-btn').style.display = 'none';
+        }
+
+        function deleteProfile(id) {
+            if (confirm('Permanently delete this profile and all associated data?')) {
+                NeuroBloom.data.deleteProfile(id);
+                updateDashboardData();
+            }
+        }
+
+        function handleSaveProfile(e) {
+            e.preventDefault();
+            const profileData = {
+                name: document.getElementById('childName').value,
+                age: document.getElementById('childAge').value,
+                comm: document.getElementById('childComm').value
+            };
+
+            if (editingProfileId) {
+                NeuroBloom.data.updateProfile(editingProfileId, profileData);
+                cancelEdit();
+            } else {
+                const profile = { ...profileData, id: Date.now() };
+                NeuroBloom.data.saveProfile(profile);
+                e.target.reset();
+            }
+            updateDashboardData();
+        }
+
+        let mainChart;
+        function renderChart() {
+            const chartEl = document.getElementById('mainChart');
+            if (!chartEl) return;
+            const ctx = chartEl.getContext('2d');
+            if (mainChart) mainChart.destroy();
+
+            const screenings = NeuroBloom.state.screenings;
+            const data = screenings.length > 0 ? screenings.map(s => (s.score / (s.maxScore || 4)) * 100) : [10, 25, 15, 40, 35, 50];
+            const labels = screenings.length > 0 ? screenings.map(s => new Date(s.date).toLocaleDateString()) : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+
+            mainChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Development Index (%)',
+                        data: data,
+                        borderColor: '#4f46e5',
+                        borderWidth: 4,
+                        tension: 0.45,
+                        fill: true,
+                        backgroundColor: (context) => {
+                            const chart = context.chart;
+                            const { ctx, chartArea } = chart;
+                            if (!chartArea) return null;
+                            const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+                            gradient.addColorStop(0, 'rgba(79, 70, 229, 0)');
+                            gradient.addColorStop(1, 'rgba(79, 70, 229, 0.15)');
+                            return gradient;
+                        },
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#4f46e5',
+                        pointBorderWidth: 2,
+                        pointRadius: 6,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1e1b4b',
+                            padding: 12,
+                            titleFont: { size: 14, weight: 'bold' },
+                            bodyFont: { size: 13 },
+                            cornerRadius: 8
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { callback: v => v + '%', color: '#64748b' },
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#64748b' }
+                        }
+                    }
+                }
+            });
+        }
+
+        let map;
+        function initMap() {
+            if (map) {
+                map.invalidateSize();
+                return;
+            }
+
+            map = L.map('map', { zoomControl: false }).setView([20.5937, 78.9629], 5);
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(position => {
+                    const { latitude, longitude } = position.coords;
+                    map.setView([latitude, longitude], 13);
+                    const customIcon = L.divIcon({
+                        className: 'user-marker',
+                        html: '<div style="width:16px; height:16px; background:#4f46e5; border:3px solid white; border-radius:50%; box-shadow:0 0 10px rgba(0,0,0,0.2);"></div>'
+                    });
+                    L.marker([latitude, longitude], { icon: customIcon }).addTo(map).bindPopup('<b>Current Location</b>');
+                    loadMockSpecialists(latitude, longitude);
+                }, () => loadMockSpecialists(20.5937, 78.9629));
+            } else {
+                loadMockSpecialists(20.5937, 78.9629);
+            }
+        }
+
+        function loadMockSpecialists(lat, lon) {
+            const specialists = [
+                { name: "NeuroBloom Wellness Center", type: "Integrated Pediatric Care", lat: lat + 0.012, lon: lon + 0.012, rating: 4.9, reviews: 128 },
+                { name: "Spectrum Behavioral Institute", type: "Applied Behavior Analysis (ABA)", lat: lat - 0.015, lon: lon + 0.02, rating: 4.8, reviews: 92 },
+                { name: "Mindful Milestones Therapy", type: "Speech & Occupational Therapy", lat: lat + 0.018, lon: lon - 0.01, rating: 4.7, reviews: 156 }
+            ];
+
+            const resultsContainer = document.getElementById('specialist-results');
+            if (resultsContainer) {
+                resultsContainer.innerHTML = specialists.map(s => `
+                    <div class="card specialist-card animate-fade-in" style="border-top: 4px solid var(--primary);">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+                            <h4 style="color: #1e1b4b; font-size: 1.125rem;">${s.name}</h4>
+                            <span style="background: #eff6ff; color: var(--primary); padding: 0.25rem 0.75rem; border-radius: 2rem; font-size: 0.75rem; font-weight: 700;">Verified</span>
+                        </div>
+                        <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1.25rem; font-weight: 500;">${s.type}</p>
+                        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 2rem; border-top: 1px solid #f1f5f9; pt: 1rem;">
+                            <span style="color: #fbbf24; font-size: 0.875rem;">★★★★★</span>
+                            <span style="font-size: 0.875rem; font-weight: 700; color: #1e1b4b;">${s.rating}</span>
+                            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500;">(${s.reviews} Reviews)</span>
+                        </div>
+                        <button class="btn btn-outline" style="width: 100%; border-radius: 0.75rem;">Request Consultation</button>
+                    </div>
+                `).join('');
+            }
+
+            specialists.forEach(s => {
+                const marker = L.marker([s.lat, s.lon]).addTo(map);
+                marker.bindPopup(`
+                    <div style="padding: 10px; font-family: 'Inter', sans-serif;">
+                        <b style="color: #4f46e5; font-size: 14px;">${s.name}</b><br>
+                        <span style="color: #64748b; font-size: 12px;">${s.type}</span><br>
+                        <div style="margin-top: 5px; font-weight: bold;">⭐ ${s.rating}</div>
+                    </div>
+                `);
+            });
+        }
+
+        if (!NeuroBloom.auth.isLoggedIn()) {
+            window.location.href = 'index.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateDashboardData();
+            if (NeuroBloom.state.user) {
+                const initial = NeuroBloom.state.user.name ? NeuroBloom.state.user.name.charAt(0).toUpperCase() : 'U';
+                const initialEl = document.getElementById('user-initial');
+                const nameEl = document.getElementById('welcome-name');
+                if (initialEl) initialEl.textContent = initial;
+                if (nameEl) nameEl.textContent = NeuroBloom.state.user.name;
+            }
+        });
+    </script>
+</body>
+
+</html>
